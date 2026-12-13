@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "jogo.h"
 
 void jogo_iniciar(Jogo *jogo, int vida_castelo)
@@ -25,4 +26,32 @@ void jogo_aplicar_dano(Jogo *jogo, ListaInimigos *lista, int tamanho_caminho)
 int jogo_acabou(const Jogo *jogo)
 {
     return jogo->vida_castelo <= 0;
+}
+
+void jogo_combate(Jogo *jogo, const ListaTorres *torres, ListaInimigos *lista,
+                  const Posicao *caminho)
+{
+    for (const Torre *t = torres->itens; t < torres->itens + torres->quantidade; t++) {
+        Inimigo *alvo = NULL;
+
+        for (int i = 0; i < lista->quantidade; i++) {
+            Inimigo *p = lista->itens + i;
+            Posicao pos = caminho[p->passo];
+
+            /* alcance em casas, contando as diagonais */
+            if (abs(pos.linha - t->pos.linha) <= t->alcance &&
+                abs(pos.coluna - t->pos.coluna) <= t->alcance &&
+                (alvo == NULL || p->passo > alvo->passo))
+                alvo = p;
+        }
+
+        if (alvo == NULL)
+            continue;
+        alvo->vida -= t->dano;
+        if (alvo->vida <= 0) {
+            jogo->pontos += 1;
+            jogo->moedas += 100;
+            inimigos_remover(lista, alvo->id);
+        }
+    }
 }

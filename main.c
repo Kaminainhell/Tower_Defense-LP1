@@ -58,8 +58,11 @@ int main(void)
             mapa.celulas[caminho[i].linha][caminho[i].coluna] =
                 i == 0 ? 'S' : i == tamanho - 1 ? 'C' : '#';
 
+        jogo_combate(&jogo, &torres, &inimigos, caminho);
         jogo_aplicar_dano(&jogo, &inimigos, tamanho);
-        printf("Vida do castelo: %d\n", jogo.vida_castelo);
+        printf("Vida do castelo: %d | Pontos: %d\n", jogo.vida_castelo, jogo.pontos);
+        for (int i = 0; i < inimigos.quantidade; i++)
+            printf("  inimigo %d: vida %d\n", inimigos.itens[i].id, inimigos.itens[i].vida);
 
         /* compra quantas torres quiser antes de passar o turno */
         while (!jogo_acabou(&jogo)) {
