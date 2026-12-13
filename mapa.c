@@ -67,3 +67,70 @@ void mapa_liberar(Mapa *mapa)
     mapa->celulas = NULL;
     mapa->linhas = mapa->colunas = 0;
 }
+
+Posicao *mapa_achar_caminho(const Mapa *mapa, int *tamanho)
+{
+    const int dl[4] = {-1, 1, 0, 0};
+    const int dc[4] = {0, 0, -1, 1};
+    int total = mapa->linhas * mapa->colunas;
+    Posicao atual = {-1, -1}, anterior = {-1, -1};
+
+    *tamanho = 0;
+
+    /* 1. Procura a entrada S */
+    for (int i = 0; i < mapa->linhas; i++)
+        for (int j = 0; j < mapa->colunas; j++)
+            if (mapa->celulas[i][j] == 'S') {
+                atual.linha = i;
+                atual.coluna = j;
+            }
+    if (atual.linha < 0)
+        return NULL;
+
+    /* O caminho nunca tem mais posicoes do que o mapa */
+    Posicao *caminho = malloc(total * sizeof *caminho);
+    if (caminho == NULL)
+        return NULL;
+
+    Posicao *p = caminho;           /* ponteiro que percorre o vetor */
+    *p++ = atual;
+
+    /* 2. Anda casa por casa ate o castelo */
+    while (mapa->celulas[atual.linha][atual.coluna] != 'C') {
+        Posicao prox = {-1, -1};
+        int opcoes = 0;
+
+        for (int d = 0; d < 4; d++) {
+            int l = atual.linha + dl[d];
+            int c = atual.coluna + dc[d];
+
+            if (l < 0 || l >= mapa->linhas || c < 0 || c >= mapa->colunas)
+                continue;                       /* fora do mapa */
+            if (l == anterior.linha && c == anterior.coluna)
+                continue;                       /* nao volta */
+            if (mapa->celulas[l][c] == 'C') {   /* castelo tem prioridade */
+                prox.linha = l;
+                prox.coluna = c;
+                opcoes = 1;
+                break;
+            }
+            if (mapa->celulas[l][c] == '#') {
+                prox.linha = l;
+                prox.coluna = c;
+                opcoes++;
+            }
+        }
+
+        /* sem saida, bifurcacao ou ciclo: mapa invalido */
+        if (opcoes != 1 || p - caminho >= total) {
+            free(caminho);
+            return NULL;
+        }
+        anterior = atual;
+        atual = prox;
+        *p++ = atual;
+    }
+
+    *tamanho = (int)(p - caminho);
+    return caminho;
+}
