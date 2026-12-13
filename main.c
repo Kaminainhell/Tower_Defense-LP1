@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "mapa.h"
 #include "inimigo.h"
+#include "jogo.h"
 
 int main(void)
 {
@@ -24,6 +25,8 @@ int main(void)
     ListaInimigos inimigos;
     inimigos_iniciar(&inimigos);
     int criados = 0;
+    Jogo jogo;
+    jogo_iniciar(&jogo, 25);
 
     do {
         inimigos_avancar(&inimigos, tamanho);
@@ -46,14 +49,15 @@ int main(void)
             mapa.celulas[caminho[i].linha][caminho[i].coluna] =
                 i == 0 ? 'S' : i == tamanho - 1 ? 'C' : '#';
 
-        /* quem chegou ao castelo sai da lista (o dano entra na etapa 3) */
-        for (int i = inimigos.quantidade - 1; i >= 0; i--)
-            if (inimigos.itens[i].passo == tamanho - 1)
-                inimigos_remover(&inimigos, inimigos.itens[i].id);
+        jogo_aplicar_dano(&jogo, &inimigos, tamanho);
+        printf("Vida do castelo: %d\n", jogo.vida_castelo);
 
         printf("Enter para o proximo turno...");
         getchar();
-    } while (inimigos.quantidade > 0);
+    } while (inimigos.quantidade > 0 && !jogo_acabou(&jogo));
+
+    if (jogo_acabou(&jogo))
+        printf("\nFim de jogo: o castelo caiu.\n");
 
     inimigos_liberar(&inimigos);
     free(caminho);
