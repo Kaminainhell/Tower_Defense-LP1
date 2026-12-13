@@ -1,10 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <string.h>
 #include "mapa.h"
 #include "inimigo.h"
 #include "torre.h"
 #include "jogo.h"
+#include "ranking.h"
 
 #define VIDA_CASTELO 100
 
@@ -40,6 +42,11 @@ static void menu_compra(ListaTorres *torres, Mapa *mapa, Jogo *jogo)
         printf("Comprar (ex.: A 0 2) ou Enter para continuar: ");
         if (fgets(entrada, sizeof entrada, stdin) == NULL || entrada[0] == '\n')
             return;
+        if (strchr(entrada, '\n') == NULL) {    /* descarta o excesso */
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF)
+                ;
+        }
 
         char tipo;
         int linha, coluna;
@@ -54,6 +61,38 @@ static void menu_compra(ListaTorres *torres, Mapa *mapa, Jogo *jogo)
         if (r == COMPRA_OK)
             mapa_exibir(mapa);
     }
+}
+
+/* pede o nome, grava a pontuacao e mostra as melhores */
+static void registrar_ranking(int pontos)
+{
+    Ranking ranking;
+    char nome[TAM_NOME];
+
+    if (!ranking_carregar(&ranking, "ranking.txt")) {
+        fprintf(stderr, "Erro ao carregar ranking.txt\n");
+        return;
+    }
+
+    printf("Seu nome: ");
+    if (fgets(nome, sizeof nome, stdin) == NULL)
+        nome[0] = '\0';
+    if (strchr(nome, '\n') == NULL) {       /* descarta o excesso digitado */
+        int c;
+        while ((c = getchar()) != '\n' && c != EOF)
+            ;
+    }
+    nome[strcspn(nome, "\r\n")] = '\0';
+    if (nome[0] == '\0')
+        strcpy(nome, "Anonimo");
+
+    if (!ranking_inserir(&ranking, nome, pontos))
+        fprintf(stderr, "Sem memoria\n");
+    else if (!ranking_salvar(&ranking, "ranking.txt"))
+        fprintf(stderr, "Erro ao gravar ranking.txt\n");
+
+    ranking_exibir(&ranking, 10);
+    ranking_liberar(&ranking);
 }
 
 int main(void)
@@ -108,8 +147,10 @@ int main(void)
             jogo.fase++;
     }
 
-    if (jogo_acabou(&jogo))
+    if (jogo_acabou(&jogo)) {
         printf("\nFim de jogo na fase %d. Pontuacao: %d\n", jogo.fase, jogo.pontos);
+        registrar_ranking(jogo.pontos);
+    }
 
     inimigos_liberar(&inimigos);
     torres_liberar(&torres);

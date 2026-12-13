@@ -1,0 +1,5 @@
+32;Ana
+18;Bruno
+14;bugues
+7;Anonimo
+7;Carla
