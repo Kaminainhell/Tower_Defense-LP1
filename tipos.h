@@ -16,6 +16,7 @@ typedef struct {
 } Torre;
 
 typedef struct {
+    int id;
     int vida;
     int passo;               /* indice no caminho */
 } Inimigo;
