@@ -55,3 +55,13 @@ void jogo_combate(Jogo *jogo, const ListaTorres *torres, ListaInimigos *lista,
         }
     }
 }
+
+int jogo_inimigos_da_fase(int fase)
+{
+    return 2 + fase;
+}
+
+int jogo_vida_inimigo(int fase)
+{
+    return 10 + 5 * (fase - 1);
+}
