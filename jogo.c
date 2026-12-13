@@ -3,7 +3,7 @@
 void jogo_iniciar(Jogo *jogo, int vida_castelo)
 {
     jogo->vida_castelo = vida_castelo;
-    jogo->moedas = 0;
+    jogo->moedas = 300;
     jogo->pontos = 0;
     jogo->fase = 1;
 }

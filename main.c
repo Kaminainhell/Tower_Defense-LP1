@@ -1,8 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include "mapa.h"
 #include "inimigo.h"
 #include "jogo.h"
+#include "torre.h"
 
 int main(void)
 {
@@ -27,6 +29,13 @@ int main(void)
     int criados = 0;
     Jogo jogo;
     jogo_iniciar(&jogo, 25);
+    ListaTorres torres;
+    torres_iniciar(&torres);
+    const char *mensagens[] = {
+        "Torre construida!", "Tipo invalido.", "Fora do mapa.",
+        "Terreno ocupado.", "Moedas insuficientes.", "Sem memoria."
+    };
+    char entrada[64];
 
     do {
         inimigos_avancar(&inimigos, tamanho);
@@ -52,14 +61,33 @@ int main(void)
         jogo_aplicar_dano(&jogo, &inimigos, tamanho);
         printf("Vida do castelo: %d\n", jogo.vida_castelo);
 
-        printf("Enter para o proximo turno...");
-        getchar();
+        /* compra quantas torres quiser antes de passar o turno */
+        while (!jogo_acabou(&jogo)) {
+            printf("Moedas: %d | A=100  K=200  M=300\n", jogo.moedas);
+            printf("Comprar (ex.: A 0 2) ou Enter para continuar: ");
+            if (fgets(entrada, sizeof entrada, stdin) == NULL || entrada[0] == '\n')
+                break;
+
+            char tipo;
+            int linha, coluna;
+            if (sscanf(entrada, " %c %d %d", &tipo, &linha, &coluna) != 3) {
+                printf("Entrada invalida.\n");
+                continue;
+            }
+            ResultadoCompra r = torres_comprar(&torres, &mapa, &jogo,
+                                               (char)toupper((unsigned char)tipo),
+                                               linha, coluna);
+            printf("%s\n", mensagens[r]);
+            if (r == COMPRA_OK)
+                mapa_exibir(&mapa);
+        }
     } while (inimigos.quantidade > 0 && !jogo_acabou(&jogo));
 
     if (jogo_acabou(&jogo))
         printf("\nFim de jogo: o castelo caiu.\n");
 
     inimigos_liberar(&inimigos);
+    torres_liberar(&torres);
     free(caminho);
     mapa_liberar(&mapa);
     return 0;
