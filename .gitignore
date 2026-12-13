@@ -1,0 +1,13 @@
+# Executaveis
+*.exe
+*.out
+jogo
+
+# Arquivos objeto intermediarios da compilacao
+*.o
+*.obj
+
+# Configuracoes locais de editor e sistema
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,69 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "mapa.h"
+
+/* Formato: primeira linha "linhas colunas", depois o desenho do mapa */
+int mapa_carregar(Mapa *mapa, const char *arquivo)
+{
+    char buffer[256];
+    int i;
+    FILE *f = fopen(arquivo, "r");
+
+    mapa->celulas = NULL;
+    mapa->linhas = mapa->colunas = 0;
+    if (f == NULL)
+        return 0;
+
+    if (fgets(buffer, sizeof buffer, f) == NULL ||
+        sscanf(buffer, "%d %d", &mapa->linhas, &mapa->colunas) != 2 ||
+        mapa->linhas <= 0 || mapa->colunas <= 0 || mapa->colunas > 200) {
+        fclose(f);
+        return 0;
+    }
+
+    /* calloc deixa os ponteiros em NULL, o que permite liberar apos falha */
+    mapa->celulas = calloc(mapa->linhas, sizeof *mapa->celulas);
+    if (mapa->celulas == NULL) {
+        fclose(f);
+        return 0;
+    }
+
+    for (i = 0; i < mapa->linhas; i++) {
+        char **linha = mapa->celulas + i;
+        *linha = malloc(mapa->colunas + 1);
+        if (*linha == NULL || fgets(buffer, sizeof buffer, f) == NULL)
+            break;
+        buffer[strcspn(buffer, "\r\n")] = '\0';
+        if ((int)strlen(buffer) != mapa->colunas)
+            break;
+        strcpy(*linha, buffer);
+    }
+    fclose(f);
+
+    if (i < mapa->linhas) {
+        mapa_liberar(mapa);
+        return 0;
+    }
+    return 1;
+}
+
+void mapa_exibir(const Mapa *mapa)
+{
+    for (int i = 0; i < mapa->linhas; i++) {
+        for (const char *c = *(mapa->celulas + i); *c != '\0'; c++)
+            printf("%c ", *c);
+        printf("\n");
+    }
+}
+
+void mapa_liberar(Mapa *mapa)
+{
+    if (mapa->celulas != NULL) {
+        for (int i = 0; i < mapa->linhas; i++)
+            free(mapa->celulas[i]);
+        free(mapa->celulas);
+    }
+    mapa->celulas = NULL;
+    mapa->linhas = mapa->colunas = 0;
+}
