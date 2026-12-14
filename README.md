@@ -1,12 +1,8 @@
 # Tower Defense no terminal
 
-Jogo por turnos, sem fim: defenda o castelo e faça o máximo de pontos.
+Jogo por turnos e sem fim: defenda o castelo e faça o máximo de pontos.
 
 ## Compilar e rodar
-Linux/WSL:
-
-    make
-    ./jogo
 
 Windows (MinGW):
 
