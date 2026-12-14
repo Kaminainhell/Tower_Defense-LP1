@@ -52,12 +52,12 @@ void mapa_exibir(const Mapa *mapa)
 {
     printf("   ");
     for (int j = 0; j < mapa->colunas; j++)
-        printf("%2d", j);
+        printf("%3d", j);
     printf("\n");
     for (int i = 0; i < mapa->linhas; i++) {
         printf("%2d ", i);
         for (const char *c = *(mapa->celulas + i); *c != '\0'; c++)
-            printf(" %c", *c);
+            printf("  %c", *c);
         printf("\n");
     }
 }
