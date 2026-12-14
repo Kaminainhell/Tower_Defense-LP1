@@ -31,7 +31,9 @@ Execute na pasta onde estão `mapa.txt` e `ranking.txt`.
 
 ## Arquivos de dados
 - `mapa.txt`: primeira linha com `linhas colunas`; depois o desenho (`S` entrada, `#` caminho,
-  `.` livre, `C` castelo). O caminho é único, sem bifurcações nem trechos encostados.
+  `.` livre, `C` castelo). Cada `S` inicia uma rota
+  (até 4) que termina no castelo, sem bifurcações nem trechos encostados. Os inimigos se revezam
+  entre as rotas. `mapa_pequeno.txt` traz um mapa menor, de rota única.
 - `ranking.txt`: uma pontuação por linha, no formato `pontos;nome`.
 
 ## Módulos

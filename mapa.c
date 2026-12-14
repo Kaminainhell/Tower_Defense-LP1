@@ -48,6 +48,19 @@ int mapa_carregar(Mapa *mapa, const char *arquivo)
     return 1;
 }
 
+/* codigo de cor ANSI de cada simbolo */
+static const char *cor(char simbolo)
+{
+    switch (simbolo) {
+    case 'C':                     return "\033[1;33m";  /* amarelo */
+    case 'I':                     return "\033[1;31m";  /* vermelho */
+    case 'A': case 'K': case 'M': return "\033[1;34m";  /* azul */
+    case 'S':                     return "\033[1;35m";  /* magenta */
+    case '#':                     return "\033[37m";    /* cinza */
+    default:                      return "\033[32m";    /* verde */
+    }
+}
+
 void mapa_exibir(const Mapa *mapa)
 {
     printf("   ");
@@ -57,7 +70,7 @@ void mapa_exibir(const Mapa *mapa)
     for (int i = 0; i < mapa->linhas; i++) {
         printf("%2d ", i);
         for (const char *c = *(mapa->celulas + i); *c != '\0'; c++)
-            printf("  %c", *c);
+            printf("  %s%c\033[0m", cor(*c), *c);
         printf("\n");
     }
 }
@@ -73,7 +86,7 @@ void mapa_liberar(Mapa *mapa)
     mapa->linhas = mapa->colunas = 0;
 }
 
-Posicao *mapa_achar_caminho(const Mapa *mapa, int *tamanho)
+Posicao *mapa_achar_caminho(const Mapa *mapa, int entrada, int *tamanho)
 {
     const int dl[4] = {-1, 1, 0, 0};
     const int dc[4] = {0, 0, -1, 1};
@@ -82,10 +95,10 @@ Posicao *mapa_achar_caminho(const Mapa *mapa, int *tamanho)
 
     *tamanho = 0;
 
-    /* 1. Procura a entrada S */
+    /* 1. Procura a entrada S de numero "entrada" (comeca em 0) */
     for (int i = 0; i < mapa->linhas; i++)
         for (int j = 0; j < mapa->colunas; j++)
-            if (mapa->celulas[i][j] == 'S') {
+            if (mapa->celulas[i][j] == 'S' && entrada-- == 0) {
                 atual.linha = i;
                 atual.coluna = j;
             }
@@ -138,4 +151,31 @@ Posicao *mapa_achar_caminho(const Mapa *mapa, int *tamanho)
 
     *tamanho = (int)(p - caminho);
     return caminho;
+}
+
+int mapa_carregar_rotas(const Mapa *mapa, Rota *rotas)
+{
+    int entradas = 0;
+    for (int i = 0; i < mapa->linhas; i++)
+        for (const char *c = mapa->celulas[i]; *c != '\0'; c++)
+            if (*c == 'S')
+                entradas++;
+    if (entradas == 0 || entradas > MAX_ROTAS)
+        return 0;
+
+    for (int i = 0; i < entradas; i++) {
+        Rota *r = rotas + i;
+        r->casas = mapa_achar_caminho(mapa, i, &r->tamanho);
+        if (r->casas == NULL) {
+            mapa_liberar_rotas(rotas, i);
+            return 0;
+        }
+    }
+    return entradas;
+}
+
+void mapa_liberar_rotas(Rota *rotas, int quantidade)
+{
+    for (Rota *r = rotas; r < rotas + quantidade; r++)
+        free(r->casas);
 }

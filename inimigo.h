@@ -9,10 +9,10 @@ typedef struct {
 } ListaInimigos;
 
 void inimigos_iniciar(ListaInimigos *lista);
-int inimigos_inserir(ListaInimigos *lista, int vida);      /* 1 = ok, 0 = sem memoria */
+int inimigos_inserir(ListaInimigos *lista, int vida, int rota); /* 1 = ok, 0 = sem memoria */
 Inimigo *inimigos_buscar(const ListaInimigos *lista, int id);  /* NULL se nao achar */
 int inimigos_remover(ListaInimigos *lista, int id);        /* 1 = removido */
-void inimigos_avancar(ListaInimigos *lista, int tamanho_caminho);
+void inimigos_avancar(ListaInimigos *lista, const Rota *rotas);
 void inimigos_liberar(ListaInimigos *lista);
 
 #endif

@@ -15,8 +15,16 @@ typedef struct {
     int dano, alcance, custo;
 } Torre;
 
+#define MAX_ROTAS 4
+
+typedef struct {
+    Posicao *casas;          /* posicoes de S ate C */
+    int tamanho;
+} Rota;
+
 typedef struct {
     int id;
+    int rota;                /* qual caminho o inimigo segue */
     int vida;
     int passo;               /* indice no caminho */
 } Inimigo;

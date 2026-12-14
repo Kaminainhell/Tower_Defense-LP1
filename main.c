@@ -2,6 +2,9 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include "mapa.h"
 #include "inimigo.h"
 #include "torre.h"
@@ -10,19 +13,21 @@
 
 #define VIDA_CASTELO 100
 
-/* desenha os inimigos, exibe o mapa e restaura o caminho */
+/* desenha os inimigos, exibe o mapa e restaura os caminhos */
 static void exibir_turno(Mapa *mapa, const ListaInimigos *inimigos,
-                         const Posicao *caminho, int tamanho)
+                         const Rota *rotas, int total_rotas)
 {
     for (int i = 0; i < inimigos->quantidade; i++) {
-        Posicao p = caminho[inimigos->itens[i].passo];
+        const Inimigo *e = inimigos->itens + i;
+        Posicao p = rotas[e->rota].casas[e->passo];
         mapa->celulas[p.linha][p.coluna] = 'I';
     }
     printf("\n");
     mapa_exibir(mapa);
-    for (int i = 0; i < tamanho; i++)
-        mapa->celulas[caminho[i].linha][caminho[i].coluna] =
-            i == 0 ? 'S' : i == tamanho - 1 ? 'C' : '#';
+    for (const Rota *r = rotas; r < rotas + total_rotas; r++)
+        for (int i = 0; i < r->tamanho; i++)
+            mapa->celulas[r->casas[i].linha][r->casas[i].coluna] =
+                i == 0 ? 'S' : i == r->tamanho - 1 ? 'C' : '#';
     for (int i = 0; i < inimigos->quantidade; i++)
         printf("  inimigo %d: vida %d\n",
                inimigos->itens[i].id, inimigos->itens[i].vida);
@@ -95,17 +100,29 @@ static void registrar_ranking(int pontos)
     ranking_liberar(&ranking);
 }
 
+/* o console do Windows precisa habilitar as cores ANSI */
+static void ativar_cores(void)
+{
+#ifdef _WIN32
+    HANDLE saida = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD modo;
+    if (GetConsoleMode(saida, &modo))
+        SetConsoleMode(saida, modo | 0x0004); /* VIRTUAL_TERMINAL_PROCESSING */
+#endif
+}
+
 int main(void)
 {
+    ativar_cores();
     Mapa mapa;
     if (!mapa_carregar(&mapa, "mapa.txt")) {
         fprintf(stderr, "Erro ao carregar mapa.txt\n");
         return 1;
     }
 
-    int tamanho;
-    Posicao *caminho = mapa_achar_caminho(&mapa, &tamanho);
-    if (caminho == NULL) {
+    Rota rotas[MAX_ROTAS];
+    int total_rotas = mapa_carregar_rotas(&mapa, rotas);
+    if (total_rotas == 0) {
         fprintf(stderr, "Caminho invalido no mapa\n");
         mapa_liberar(&mapa);
         return 1;
@@ -127,18 +144,19 @@ int main(void)
         menu_compra(&torres, &mapa, &jogo);
 
         while ((restantes > 0 || inimigos.quantidade > 0) && !jogo_acabou(&jogo)) {
-            inimigos_avancar(&inimigos, tamanho);
+            inimigos_avancar(&inimigos, rotas);
             if (restantes > 0) {
-                if (!inimigos_inserir(&inimigos, jogo_vida_inimigo(jogo.fase))) {
+                if (!inimigos_inserir(&inimigos, jogo_vida_inimigo(jogo.fase),
+                                      restantes % total_rotas)) {
                     fprintf(stderr, "Sem memoria\n");
                     erro = 1;
                     break;
                 }
                 restantes--;
             }
-            exibir_turno(&mapa, &inimigos, caminho, tamanho);
-            jogo_combate(&jogo, &torres, &inimigos, caminho);
-            jogo_aplicar_dano(&jogo, &inimigos, tamanho);
+            exibir_turno(&mapa, &inimigos, rotas, total_rotas);
+            jogo_combate(&jogo, &torres, &inimigos, rotas);
+            jogo_aplicar_dano(&jogo, &inimigos, rotas);
             printf("Castelo: %d | Pontos: %d\n", jogo.vida_castelo, jogo.pontos);
             if (!jogo_acabou(&jogo))
                 menu_compra(&torres, &mapa, &jogo);
@@ -154,7 +172,7 @@ int main(void)
 
     inimigos_liberar(&inimigos);
     torres_liberar(&torres);
-    free(caminho);
+    mapa_liberar_rotas(rotas, total_rotas);
     mapa_liberar(&mapa);
     return erro;
 }

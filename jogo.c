@@ -9,12 +9,12 @@ void jogo_iniciar(Jogo *jogo, int vida_castelo)
     jogo->fase = 1;
 }
 
-void jogo_aplicar_dano(Jogo *jogo, ListaInimigos *lista, int tamanho_caminho)
+void jogo_aplicar_dano(Jogo *jogo, ListaInimigos *lista, const Rota *rotas)
 {
     /* de tras para frente, porque a remocao desloca os elementos */
     for (int i = lista->quantidade - 1; i >= 0; i--) {
         const Inimigo *p = lista->itens + i;
-        if (p->passo == tamanho_caminho - 1) {
+        if (p->passo == rotas[p->rota].tamanho - 1) {
             jogo->vida_castelo -= p->vida;
             inimigos_remover(lista, p->id);
         }
@@ -29,19 +29,20 @@ int jogo_acabou(const Jogo *jogo)
 }
 
 void jogo_combate(Jogo *jogo, const ListaTorres *torres, ListaInimigos *lista,
-                  const Posicao *caminho)
+                  const Rota *rotas)
 {
     for (const Torre *t = torres->itens; t < torres->itens + torres->quantidade; t++) {
         Inimigo *alvo = NULL;
 
         for (int i = 0; i < lista->quantidade; i++) {
             Inimigo *p = lista->itens + i;
-            Posicao pos = caminho[p->passo];
+            Posicao pos = rotas[p->rota].casas[p->passo];
 
             /* alcance em casas, contando as diagonais */
             if (abs(pos.linha - t->pos.linha) <= t->alcance &&
                 abs(pos.coluna - t->pos.coluna) <= t->alcance &&
-                (alvo == NULL || p->passo > alvo->passo))
+                (alvo == NULL || rotas[p->rota].tamanho - p->passo <
+                                 rotas[alvo->rota].tamanho - alvo->passo))
                 alvo = p;
         }
 

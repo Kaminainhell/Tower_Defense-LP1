@@ -8,7 +8,7 @@ void inimigos_iniciar(ListaInimigos *lista)
     lista->proximo_id = 1;
 }
 
-int inimigos_inserir(ListaInimigos *lista, int vida)
+int inimigos_inserir(ListaInimigos *lista, int vida, int rota)
 {
     if (lista->quantidade == lista->capacidade) {
         int nova = lista->capacidade == 0 ? 4 : lista->capacidade * 2;
@@ -23,6 +23,7 @@ int inimigos_inserir(ListaInimigos *lista, int vida)
     novo->id = lista->proximo_id++;
     novo->vida = vida;
     novo->passo = 0;
+    novo->rota = rota;
     return 1;
 }
 
@@ -48,11 +49,11 @@ int inimigos_remover(ListaInimigos *lista, int id)
     return 1;
 }
 
-void inimigos_avancar(ListaInimigos *lista, int tamanho_caminho)
+void inimigos_avancar(ListaInimigos *lista, const Rota *rotas)
 {
     for (int i = 0; i < lista->quantidade; i++) {
         Inimigo *p = lista->itens + i;
-        if (p->passo < tamanho_caminho - 1)
+        if (p->passo < rotas[p->rota].tamanho - 1)
             p->passo++;
     }
 }
